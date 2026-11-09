@@ -43,6 +43,28 @@ const STEPS = [
     mascot: "Revisa antes de integrar. Yo te espero aquí.",
     graph: "La PR lleva tu rama de vuelta a main con un merge.",
   },
+  {
+    tab: "Skill",
+    title: "Instala la skill en tu agente",
+    concept: "<strong>Una skill</strong> es una carpeta con instrucciones que tu agente lee para hacer una tarea como tú quieres.",
+    why: "Así no repites las reglas en cada prompt. La skill git-para-disenadores le enseña a tu agente el flujo que acabas de practicar y lo aplica en todos tus proyectos.",
+    skill: {
+      name: "git-para-disenadores",
+      href: "https://github.com/johanvillalbab/mi-primer-git/tree/main/skills/git-para-disenadores",
+      points: [
+        "Te cuenta en qué estado está tu proyecto antes de tocar nada.",
+        "Trabaja en una rama por cambio, nunca directo en main.",
+        "Escribe commits pequeños que dicen qué cambió y para qué.",
+        "Abre PRs enfocadas y no integra a main sin tu aprobación.",
+        "Te explica cada comando en lenguaje llano y te pide permiso antes de borrar algo.",
+      ],
+    },
+    prompt: "En la carpeta skills/git-para-disenadores de este proyecto hay una skill que te enseña a trabajar con Git como lo practicamos. Léela y explícame en tres frases qué te pide hacer. Luego instálala para todos mis proyectos en tu carpeta de skills (en Claude Code es ~/.claude/skills/ y en Cursor es ~/.cursor/skills/). Confirma dónde quedó y dime cómo compruebo que ya la estás usando.",
+    command: "# En Cursor cambia ~/.claude por ~/.cursor\nmkdir -p ~/.claude/skills\ncp -R skills/git-para-disenadores ~/.claude/skills/\nls ~/.claude/skills/git-para-disenadores",
+    tip: "Lee una skill antes de instalarla, porque le da instrucciones a tu agente en todos tus proyectos. Después abre una sesión nueva del agente para que la cargue.",
+    mascot: "Enséñale el flujo a tu agente. Lo repetirá en cada proyecto.",
+    graph: "Con la skill, tu agente repite este flujo en cada cambio nuevo.",
+  },
 ];
 
 const STORAGE_KEY = "mi-primer-git:v1";
@@ -68,14 +90,16 @@ const els = {
 };
 
 function loadState() {
-  const fallback = { done: [false, false, false, false], active: 0, view: "steps" };
+  const fallback = { done: STEPS.map(() => false), active: 0, view: "steps" };
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (!saved || !Array.isArray(saved.done) || saved.done.length !== STEPS.length) return fallback;
+    if (!saved || !Array.isArray(saved.done) || saved.done.length > STEPS.length) return fallback;
+    // Quien guardó progreso cuando la app tenía menos pasos lo conserva y ve los nuevos sin marcar.
+    const done = STEPS.map((_, i) => Boolean(saved.done[i]));
     return {
-      done: saved.done.map(Boolean),
+      done,
       active: Math.min(Math.max(Number(saved.active) || 0, 0), STEPS.length - 1),
-      view: saved.view === "done" && saved.done.every(Boolean) ? "done" : "steps",
+      view: saved.view === "done" && done.every(Boolean) ? "done" : "steps",
     };
   } catch {
     return fallback;
@@ -98,7 +122,7 @@ function renderCommand(command) {
   return command
     .split("\n")
     .map((line) => {
-      const at = line.indexOf(" #");
+      const at = line.startsWith("#") ? 0 : line.indexOf(" #");
       if (at === -1) return escapeHtml(line);
       return escapeHtml(line.slice(0, at)) + `<span class="c">${escapeHtml(line.slice(at))}</span>`;
     })
@@ -118,6 +142,19 @@ function renderTabs() {
   }).join("");
 }
 
+function renderSkill(skill) {
+  return `
+    <div class="block">
+      <div class="block-head">
+        <span class="block-label"><i class="ph ph-puzzle-piece" aria-hidden="true"></i>${skill.name}</span>
+        <a class="copy-btn" href="${skill.href}" target="_blank" rel="noopener"><i class="ph ph-arrow-square-out" aria-hidden="true"></i><span>Ver en GitHub</span></a>
+      </div>
+      <ul class="skill-list">
+        ${skill.points.map((point) => `<li><i class="ph ph-check-circle" aria-hidden="true"></i>${escapeHtml(point)}</li>`).join("")}
+      </ul>
+    </div>`;
+}
+
 function renderStep() {
   const i = state.active;
   const step = STEPS[i];
@@ -127,6 +164,7 @@ function renderStep() {
     <h2>${step.title}</h2>
     <p class="concept">${step.concept}</p>
     <p class="muted">${step.why}</p>
+    ${step.skill ? renderSkill(step.skill) : ""}
 
     <div class="block">
       <div class="block-head">
@@ -175,6 +213,7 @@ function renderProgress() {
   els.progressText.textContent = `${count} de ${STEPS.length} completados`;
   els.progressFill.style.width = `${(count / STEPS.length) * 100}%`;
   els.progressBar.setAttribute("aria-valuenow", String(count));
+  els.progressBar.setAttribute("aria-valuemax", String(STEPS.length));
 }
 
 function setBubble(text) {
@@ -205,7 +244,7 @@ function render({ animate = false } = {}) {
   els.doneView.hidden = !finished;
   if (finished) {
     renderGraph(STEPS.length);
-    els.caption.textContent = "Tu historial completo. main, una rama y su merge.";
+    els.caption.textContent = "Tu flujo completo. main, una rama, su merge y la skill que lo repite contigo.";
     setBubble(DONE_MASCOT);
     if (animate) enter(els.doneView);
   } else {

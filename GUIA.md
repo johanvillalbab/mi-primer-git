@@ -17,7 +17,7 @@ Cuando tengas tu PR, copia su enlace. Ese enlace es la evidencia del taller.
 **Prompt para tu agente**
 
 ```text
-Revisa en qué estado está mi proyecto. Dime si ya tiene repositorio de Git, si está conectado a GitHub, en qué rama estoy y si hay una PR abierta. Según eso, dime cuál de los 4 pasos de la app me falta y ayúdame a terminarlo. Al final dame el enlace de mi PR.
+Revisa en qué estado está mi proyecto. Dime si ya tiene repositorio de Git, si está conectado a GitHub, en qué rama estoy y si hay una PR abierta. Según eso, dime cuál de los 5 pasos de la app me falta y ayúdame a terminarlo. Al final dame el enlace de mi PR.
 ```
 
 **Lo que ejecuta el agente**
